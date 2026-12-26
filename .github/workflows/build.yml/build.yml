@@ -1,0 +1,41 @@
+name: Build SFPK2DS APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Extract source
+        run: |
+          mkdir extracted
+          ZIP=$(find . -maxdepth 1 -name '*.zip' | head -n 1)
+          test -n "$ZIP"
+          unzip "$ZIP" -d extracted
+          PROJECT=$(find extracted -name settings.gradle | head -n 1)
+          test -n "$PROJECT"
+          gradle -p "$(dirname "$PROJECT")" assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SFPK2DS-Android-APK
+          path: extracted/SFPK2DS-Android/app/build/outputs/apk/debug/app-debug.apk
